@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Agent cost calculator</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230f1214'/%3E%3Ctext x='16' y='23' font-size='20' font-family='system-ui' font-weight='700' text-anchor='middle' fill='%23d28a4a'%3E%24%3C/text%3E%3C/svg%3E">
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#0f1214;
+  --card:#1b2023;
+  --field:#151a1c;
+  --field-hi:#1e2528;
+  --ink:#eeeae0;
+  --mut:#c4cac4;
+  --dim:#a1a9a2;
+  --rule:#3d474a;
+  --accent:#d28a4a;
+  --dark:#0c0f10;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+body{margin:0;min-height:100dvh;display:flex;padding:clamp(10px,3vw,28px);background:var(--bg);color:var(--ink);font:13px/1.35 system-ui,sans-serif}
+form{width:100%;max-width:640px;margin:auto;display:grid;gap:9px}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+::selection{background:var(--accent);color:var(--dark)}
+
+/* ---- cards: one border each, no borders on inner cells ---- */
+.card{
+  display:grid;gap:8px;padding:10px;
+  border:1px solid var(--rule);border-radius:14px;background:var(--card);
+}
+
+/* ---- model picker ---- */
+.model{
+  position:relative;display:flex;align-items:center;gap:8px;
+  min-height:46px;padding:8px 44px 8px 12px;
+  border-radius:9px;background:var(--field);
+  box-shadow:inset 0 0 0 1px var(--rule);
+  transition:background .16s,box-shadow .16s;
+}
+.model:focus-within{background:var(--field-hi);box-shadow:inset 0 0 0 1px var(--accent)}
+.model input{
+  flex:1;min-width:0;padding:0;border:0;background:none;
+  color:var(--ink);font:600 14.5px/1.3 system-ui,sans-serif;
+  text-overflow:ellipsis;outline:0;
+}
+.model input::placeholder{color:var(--dim)}
+kbd{display:none;flex:none;margin-left:4px;padding:2px 5px;border:1px solid var(--rule);border-radius:5px;color:var(--dim);font:600 11px/1 var(--mono)}
+@media(hover:hover){.model input:placeholder-shown:not(:focus)~kbd{display:block}}
+
+#open{
+  position:absolute;right:6px;top:50%;
+  width:28px;height:28px;margin-top:-14px;padding:0;
+  border:0;border-radius:7px;background:none;cursor:pointer;
+}
+#open::after{
+  content:"";position:absolute;left:50%;top:50%;
+  width:7px;height:7px;margin:-4px 0 0 -3.5px;
+  border:solid var(--mut);border-width:0 1.5px 1.5px 0;
+  transform:rotate(45deg);transition:border-color .16s;
+}
+#open:hover::after,.model.chosen #open::after{border-color:var(--accent)}
+
+#ml{
+  position:absolute;top:calc(100% + 4px);left:0;right:0;z-index:9;
+  max-height:220px;margin:0;padding:4px;overflow:auto;overscroll-behavior:contain;
+  list-style:none;border:1px solid var(--rule);border-radius:12px;
+  background:#232a2d;box-shadow:0 14px 30px rgba(0,0,0,.5);white-space:normal;
+}
+#ml li{display:flex;justify-content:space-between;gap:8px;padding:8px 10px;border-radius:8px;font-size:12.5px}
+#ml span{opacity:.72;text-align:right}
+#ml [role=option]{color:var(--ink);cursor:pointer}
+#ml [role=option]:is(:hover,[aria-selected=true]){background:var(--accent);color:var(--dark)}
+#ml [role=option]:is(:hover,[aria-selected=true]) span{opacity:.8}
+
+/* ---- price row: label left, value right ---- */
+.prices{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.p{
+  position:relative;display:flex;align-items:center;justify-content:space-between;gap:6px;
+  min-width:0;min-height:44px;padding:6px 9px;border-radius:9px;background:var(--field);
+  transition:background .16s,box-shadow .16s;
+}
+.p:focus-within{background:var(--field-hi);box-shadow:inset 0 0 0 1px var(--accent)}
+.p:has([aria-invalid=true]){background:#231c16}
+.p:has([aria-invalid=true]) input{color:var(--accent)}
+.p.sep::before{
+  content:"";position:absolute;left:-4px;top:18%;bottom:18%;
+  width:1px;background:var(--rule);
+}
+.p-l{
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  color:var(--mut);font-size:11.5px;letter-spacing:.01em;
+}
+.v{display:flex;align-items:baseline;justify-content:flex-end;gap:2px;flex:none;min-width:0}
+.v input{
+  width:5.5ch;min-width:0;padding:0;border:0;background:none;
+  color:var(--ink);font:600 15px/1.15 var(--mono);text-align:right;outline:0;
+}
+.v .u{flex:none;color:var(--dim);font:500 10.5px/1 var(--mono)}
+
+/* ---- workload: 2 stacked sliders + 4 value fields ---- */
+.work{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.work .slider{grid-column:1/-1}
+
+.slider{
+  display:flex;align-items:center;gap:10px;min-width:0;
+  min-height:46px;padding:6px 10px;border-radius:9px;background:var(--field);
+  transition:background .16s,box-shadow .16s;
+}
+.slider:focus-within{background:var(--field-hi);box-shadow:inset 0 0 0 1px var(--accent)}
+.slider .sl{
+  flex:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  color:var(--mut);font-size:12px;min-width:8.5ch;
+}
+.slider input[type=range]{flex:1;min-width:0;height:16px;margin:0;accent-color:var(--accent);cursor:pointer}
+.slider b{
+  flex:none;min-width:2.6ch;text-align:right;
+  color:var(--accent);font:600 15px/1 var(--mono);font-variant-numeric:tabular-nums;
+}
+
+#err{grid-column:1/-1;margin:0;color:var(--accent);font-size:12px}
+#err button{padding:0;border:0;background:none;color:inherit;font:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+
+/* ---- results: compact grid, monthly dominant ---- */
+.result{
+  display:grid;grid-template-columns:2fr 1fr 1fr;
+  gap:0;padding:0;overflow:hidden;border-color:var(--accent);
+}
+.result > *{
+  display:flex;flex-direction:column;justify-content:space-between;gap:4px;min-width:0;
+  padding:9px 12px;
+}
+.result > * + *{border-left:1px solid var(--rule)}
+.result output{
+  align-self:stretch;text-align:right;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  color:var(--ink);font:600 16px/1.1 var(--mono);letter-spacing:-.02em;
+}
+.big .rl{color:var(--ink);font-weight:600}
+.big output{font:700 clamp(30px,5vw,40px)/1 var(--mono);letter-spacing:-.05em}
+.stat output{color:var(--mut)}
+.rl{color:var(--dim);font-size:11px;white-space:nowrap}
+
+@media(max-width:640px){
+  .prices,.work{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .result{grid-template-columns:1fr}
+  .result > * + *{border-left:0;border-top:1px solid var(--rule)}
+}
+@media(max-width:420px){
+  body{padding:8px}
+  .card{padding:8px;gap:7px}
+  .prices,.work{gap:7px}
+  .p{flex-direction:column;align-items:flex-start;justify-content:center;gap:3px;min-height:58px}
+  .v input{width:100%;text-align:left}
+  .slider{gap:7px;padding:6px 8px}
+  .slider .sl{min-width:0;font-size:11.5px}
+  .result > *{padding:8px 10px}
+  .big output{font-size:30px}
+}
+@media(prefers-reduced-motion){*{transition:none!important}}
+</style>
+</head>
+
+<body>
+<form autocomplete="off" onsubmit="return false">
+
+  <section class="card">
+    <div class="model">
+      <input id="ms" role="combobox" aria-label="model" aria-controls="ml" aria-expanded="false" aria-autocomplete="list" spellcheck="false" placeholder="search models">
+      <kbd>/</kbd>
+      <button id="open" type="button" aria-label="show models"></button>
+      <ul id="ml" role="listbox" aria-label="models" hidden></ul>
+    </div>
+
+    <div class="prices">
+      <label class="p"><span class="p-l">in</span><span class="v"><span class="u">$</span><input id="p_in" inputmode="decimal"></span></label>
+      <label class="p"><span class="p-l">out</span><span class="v"><span class="u">$</span><input id="p_out" inputmode="decimal"></span></label>
+      <label class="p sep"><span class="p-l">cache read</span><span class="v"><span class="u">$</span><input id="p_cr" inputmode="decimal"></span></label>
+      <label class="p"><span class="p-l">cache write</span><span class="v"><span class="u">$</span><input id="p_cw" inputmode="decimal"></span></label>
+    </div>
+
+    <p id="err" hidden>couldn’t load models. <button id="retry" type="button">retry</button> or enter prices manually.</p>
+  </section>
+
+  <section class="card">
+    <div class="work">
+      <label class="slider"><span class="sl">steps/task</span><input id="steps" type="range" min="0" max="59"><b id="stepsV"></b></label>
+      <label class="slider"><span class="sl">tasks/day</span><input id="tasks" type="range" min="0" max="59"><b id="tasksV"></b></label>
+
+      <label class="p" title="Tokens sent at every step: system prompt, tool schemas, memory files, skill descriptions."><span class="p-l">sys (tok)</span><span class="v"><input id="sys" value="10k" inputmode="decimal"></span></label>
+      <label class="p" title="New tokens added each step (tool results, messages), billed at the cache write rate."><span class="p-l">in/step (tok)</span><span class="v"><input id="inp" value="2k" inputmode="decimal"></span></label>
+      <label class="p" title="Tokens the model writes each step, billed at the output rate."><span class="p-l">out/step (tok)</span><span class="v"><input id="out" value="400" inputmode="decimal"></span></label>
+      <label class="p" title="Share of the repeated prefix served from cache at the read rate. The rest is billed at the write rate."><span class="p-l">hit (%)</span><span class="v"><input id="hit" value="95" inputmode="decimal"></span></label>
+    </div>
+  </section>
+
+  <section class="card result" aria-live="polite">
+    <div class="big"><span class="rl">per month</span><output id="total">—</output></div>
+    <div class="stat"><span class="rl">per day</span><output id="perDay">—</output></div>
+    <div class="stat"><span class="rl">per task</span><output id="perTask">—</output></div>
+  </section>
+
+</form>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const read = k => { try { return JSON.parse(localStorage[k]); } catch {} };
+const write = (k, v) => { try { localStorage[k] = JSON.stringify(v); } catch {} };
+
+const API = "https://models.dev/api.json", MODELS_KEY = "agentcost:models:v6", STATE_KEY = "agentcost:state:v2";
+const TTL = 864e5, TIER_AT = 2e5, CUSTOM = "custom pricing", PLACEHOLDER = "search models";
+const DEFAULTS = [1e4, 2e3, 400, 95];
+
+const TICKS = Array.from({ length: 30 }, (_, i) => i + 1);
+for (let v = 35; v <= 100; v += 5) TICKS.push(v);
+for (let v = 125; v <= 500; v += 25) TICKS.push(v);
+const idx = v => TICKS.reduce((b, t, i) => Math.abs(t - v) < Math.abs(TICKS[b] - v) ? i : b, 0);
+
+const ms = $("ms"), ml = $("ml"), S = $("steps"), D = $("tasks");
+const P = ["in", "out", "cr", "cw"].map(k => $("p_" + k));      // price fields
+const W = ["sys", "inp", "out", "hit"].map(id => $(id));        // workload fields
+let models = [], hits = [], active = 0, cur = null, pending = null;
+
+const label = m => m.name + " · " + m.lab;
+const esc = s => s.replace(/[&<>"]/g, c => `&#${c.charCodeAt()};`);
+
+function parse(s) {
+  const m = /^(\d*\.?\d+)([kmb])?$/.exec(s.toLowerCase().replace(/[,\s_$%]/g, ""));
+  return m ? m[1] * ({ k: 1e3, m: 1e6, b: 1e9 }[m[2]] ?? 1) : NaN;
+}
+
+function money(n) {
+  if (n < 1e-4) return "<$0.0001";
+  if (n >= 1000) return "$" + Math.round(n).toLocaleString("en-US");
+  return "$" + (n >= 1 ? n.toFixed(2) : +n.toPrecision(3));
+}
+
+// Cost of one task. Prices are [input, output, cacheRead, cacheWrite] per 1M tokens.
+function cost(steps, [sys, inp, out, hit], base, tier) {
+  hit /= 100;
+  let total = 0, history = 0;
+  for (let i = 0; i < steps; i++) {
+    const repeated = sys + history, q = tier && repeated + inp > TIER_AT ? tier : base;
+    total += repeated * hit * q[2] + (repeated * (1 - hit) + inp) * q[3] + out * q[1];
+    history += inp + out;
+  }
+  return total / 1e6;
+}
+
+function render() {
+  const w = W.map((el, i) => {
+    const v = parse(el.value), ok = v >= 0 && v <= (i === 3 ? 100 : Infinity);
+    el.setAttribute("aria-invalid", !ok);
+    return ok ? v : DEFAULTS[i];
+  });
+  const p = P.map((el, i) => {
+    const v = parse(el.value);
+    el.setAttribute("aria-invalid", !(v >= 0) && el.value.trim() !== "");
+    return v >= 0 ? v : (cur?.p[i] ?? 0);
+  });
+  const [steps, day] = [S, D].map(el => {
+    const v = TICKS[el.value];
+    $(el.id + "V").textContent = v;
+    const lab = el.closest("label")?.querySelector(".sl")?.textContent ?? "";
+    el.setAttribute("aria-valuetext", v + " " + lab);
+    return v;
+  });
+
+  const priced = cur || P.some(el => parse(el.value) >= 0);
+  const perTask = cost(steps, w, p, cur?.tier);
+  const total = $("total"), text = priced ? money(perTask * day * 30) : "—";
+  if (text !== total.textContent) {
+    total.textContent = text;
+    if (!matchMedia("(prefers-reduced-motion)").matches)
+      total.animate({ opacity: [.6, 1], transform: ["translateY(-2px)", "none"] }, { duration: 190, easing: "cubic-bezier(.2,.8,.2,1)" });
+  }
+  $("perTask").textContent = priced ? money(perTask) : "—";
+  $("perDay").textContent = priced ? money(perTask * day) : "—";
+  ms.parentElement.classList.toggle("chosen", !!cur);
+}
+
+const save = () => write(STATE_KEY, {
+  steps: TICKS[S.value], day: TICKS[D.value], model: cur?.key, f: [...W, ...P].map(el => el.value)
+});
+const change = () => { save(); render(); };
+
+/* ---------- models ---------- */
+
+function extract(data) {
+  const groups = {};
+  const price = o => [o.input, o.output, o.cache_read ?? o.input, o.cache_write ?? o.input];
+  for (const [pid, prov] of Object.entries(data ?? {}))
+    for (const [mid, m] of Object.entries(prov?.models ?? {})) {
+      const c = m?.cost, t = c?.context_over_200k;
+      if (!m?.name || !(c?.input > 0 && c?.output > 0 && m.limit?.context > 0)) continue;
+      const key = pid + "/" + mid, canon = m.canonical_model_id || key;
+      (groups[canon] ??= []).push({
+        key, name: m.name, lab: pid,
+        first: !!m.canonical_model_id && canon.startsWith(pid + "/"),
+        p: price(c), tier: t?.input > 0 && t?.output > 0 ? price(t) : null
+      });
+    }
+  return Object.values(groups).map(g => g.find(e => e.first) ?? g[0]).sort((a, b) => a.name.localeCompare(b.name));
+}
+
+function setModels(list) {
+  models = list;
+  const found = list.find(x => x.key === (cur?.key ?? pending));
+  if (cur) { cur = found ?? null; if (!found) ms.value = CUSTOM; }
+  else if (found) { pending = null; pick(found); }
+  if (document.activeElement === ms) show();
+  render();
+}
+
+async function load(force) {
+  $("err").hidden = true;
+  const cache = read(MODELS_KEY);
+  if (cache?.list) setModels(cache.list);
+  if (!force && cache?.list && Date.now() - cache.at < TTL) return;
+  if (!models.length) ms.placeholder = "loading models…";
+  try {
+    const list = extract(await (await fetch(API, { signal: AbortSignal.timeout(6e4) })).json());
+    if (!list.length) throw 0;
+    write(MODELS_KEY, { at: Date.now(), list });
+    setModels(list);
+  } catch {
+    $("err").hidden = models.length > 0 && !force;
+  }
+  ms.placeholder = PLACEHOLDER;
+}
+
+/* ---------- model picker ---------- */
+
+function pick(m) {
+  cur = m;
+  P.forEach((el, i) => el.value = +m.p[i].toPrecision(4));
+  ms.value = label(m);
+}
+function select(m) { pick(m); hide(); change(); }
+
+function hide() {
+  ml.hidden = true;
+  ms.setAttribute("aria-expanded", false);
+  ms.setAttribute("aria-activedescendant", "");
+}
+function draw() {
+  ml.innerHTML = hits.map((m, i) =>
+    `<li role="option" id="o${i}" data-i="${i}" aria-selected="${i === active}">${esc(m.name)}<span>${esc(m.lab)}</span></li>`
+  ).join("") || (models.length ? "<li>no matches</li>" : "");
+  ml.hidden = !ml.innerHTML;
+  ms.setAttribute("aria-expanded", !ml.hidden);
+  ms.setAttribute("aria-activedescendant", hits.length ? "o" + active : "");
+}
+function show() {
+  const typed = ms.value === CUSTOM || (cur && ms.value === label(cur)) ? "" : ms.value;
+  const words = typed.toLowerCase().split(/\s+/).filter(Boolean);
+  hits = words.length
+    ? models.filter(m => words.every(w => `${m.name} ${m.lab} ${m.key}`.toLowerCase().includes(w))).sort((a, b) => b.first - a.first)
+    : models.slice(0, 8);
+  active = 0;
+  draw();
+}
+
+ms.onfocus = () => { ms.select(); show(); };
+ms.onblur = () => { hide(); if (cur) ms.value = label(cur); };
+ms.oninput = () => { if (!ms.value.trim()) cur = null; show(); };
+ms.onkeydown = e => {
+  if (e.key === "Escape") hide();
+  else if (e.key === "Enter" && !ml.hidden && hits[active]) { e.preventDefault(); select(hits[active]); }
+  else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+    e.preventDefault();
+    if (ml.hidden) return show();
+    if (!hits.length) return;
+    active = (active + (e.key === "ArrowDown" ? 1 : hits.length - 1)) % hits.length;
+    draw();
+    ml.children[active].scrollIntoView({ block: "nearest" });
+  }
+};
+ml.onmousedown = e => {
+  const li = e.target.closest("[data-i]");
+  if (li) { e.preventDefault(); select(hits[li.dataset.i]); }
+};
+$("open").onpointerdown = e => e.preventDefault();
+$("open").onclick = () => { if (ml.hidden) { ms.focus(); show(); } else hide(); };
+$("retry").onclick = () => load(true);
+
+document.onkeydown = e => {
+  if (e.key === "/" && !e.target.closest("input,textarea,[contenteditable]")) { e.preventDefault(); ms.focus(); }
+};
+
+// Every input in the form (fields, sliders, model search) funnels through here.
+document.oninput = e => {
+  if (P.includes(e.target)) {
+    if (cur && P.some((el, i) => { const v = parse(el.value); return v >= 0 && v !== cur.p[i]; })) cur = null;
+    if (!cur) ms.value = CUSTOM;
+  }
+  change();
+};
+
+/* ---------- init ---------- */
+
+const saved = read(STATE_KEY) ?? {};
+[...W, ...P].forEach((el, i) => { if (saved.f?.[i] != null) el.value = saved.f[i]; });
+S.value = idx(saved.steps ?? 30);
+D.value = idx(saved.day ?? 30);
+pending = saved.model;
+if (!pending && P.some(el => el.value.trim())) ms.value = CUSTOM;
+render();
+load();
+</script>
+</body>
+</html>

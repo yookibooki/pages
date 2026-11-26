@@ -1,4 +1,4 @@
 # pages
 
 - [Chatbots](chatbots/)
-- [Cost Calculator](cost-calculator/)
+- [Cost Calculator](llm-cost-calculator/)
