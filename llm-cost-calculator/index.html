@@ -9,200 +9,221 @@
 :root{
   color-scheme:dark;
   --bg:#0f1214;
-  --card:#1b2023;
-  --field:#151a1c;
-  --field-hi:#1e2528;
-  --ink:#eeeae0;
-  --mut:#c4cac4;
-  --dim:#a1a9a2;
-  --rule:#3d474a;
+  --card:#1a1f21;
+  --field:#14191b;
+  --field-hi:#1d2427;
+  --ink:#f1eee6;
+  --muted:#b4bcb6;
+  --rule:#4b5659;
+  --track:#2a3235;
   --accent:#d28a4a;
+  --accent-soft:rgba(210,138,74,.16);
   --dark:#0c0f10;
+  --radius:10px;
+  --col-gap:10px;
+  --row-gap:14px;
   --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
 }
 *{box-sizing:border-box}
-body{margin:0;min-height:100dvh;display:flex;padding:clamp(10px,3vw,28px);background:var(--bg);color:var(--ink);font:13px/1.35 system-ui,sans-serif}
-form{width:100%;max-width:640px;margin:auto;display:grid;gap:9px}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:13px/1.45 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+button,input{font:inherit}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 ::selection{background:var(--accent);color:var(--dark)}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
 
-/* ---- cards: one border each, no borders on inner cells ---- */
-.card{
-  display:grid;gap:8px;padding:10px;
-  border:1px solid var(--rule);border-radius:14px;background:var(--card);
+.page{width:100%;max-width:560px;margin:0 auto;padding:28px}
+.main-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--row-gap)}
+.card{background:var(--card);border:1px solid var(--rule);border-radius:16px;padding:20px}
+
+/* ---- labeled fields ---- */
+.field-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--col-gap)}
+.field{display:flex;flex-direction:column;gap:6px;min-width:0}
+.field-label{
+  color:var(--muted);font-size:12px;line-height:1.2;
+  overflow-wrap:anywhere;cursor:pointer;
+}
+.field-box{
+  display:flex;align-items:baseline;gap:3px;width:100%;min-width:0;
+  min-height:42px;padding:8px 10px;
+  border-radius:var(--radius);background:var(--field);
+  box-shadow:inset 0 0 0 1px transparent;transition:background .16s,box-shadow .16s;
+}
+.field-box:focus-within{background:var(--field-hi);box-shadow:inset 0 0 0 1px var(--accent)}
+.field-box:has([aria-invalid=true]){background:#231c16}
+.field-box input,.field-box output,.field-box .amount{
+  flex:1 1 auto;width:100%;min-width:0;padding:0;border:0;background:none;outline:0;
+  color:var(--ink);font:600 15px/1.2 var(--mono);text-align:right;
+  white-space:nowrap;
+}
+.field-box output{display:flex;align-items:baseline;justify-content:flex-end;gap:2px}
+.field-box .amount{overflow:hidden;text-overflow:ellipsis}
+.field-box.money{justify-content:flex-end;gap:2px}
+.field-box .dollar{
+  flex:none;align-self:baseline;color:var(--muted);
+  font:500 12px/1.2 var(--mono);
+}
+.field-box.money input{flex:0 1 auto;width:auto}
+.field-box:has([aria-invalid=true]) input{color:var(--accent)}
+.unit{
+  flex:none;align-self:baseline;color:var(--muted);
+  font:500 11px/1.2 var(--mono);
 }
 
 /* ---- model picker ---- */
-.model{
-  position:relative;display:flex;align-items:center;gap:8px;
-  min-height:46px;padding:8px 44px 8px 12px;
-  border-radius:9px;background:var(--field);
-  box-shadow:inset 0 0 0 1px var(--rule);
-  transition:background .16s,box-shadow .16s;
+.model{position:relative;min-width:0;margin-bottom:var(--row-gap)}
+.model-box{
+  display:flex;align-items:center;gap:6px;min-width:0;
+  min-height:42px;padding:0 10px;border-radius:var(--radius);background:var(--field);
+  box-shadow:inset 0 0 0 1px var(--rule);transition:background .16s,box-shadow .16s;
 }
-.model:focus-within{background:var(--field-hi);box-shadow:inset 0 0 0 1px var(--accent)}
-.model input{
-  flex:1;min-width:0;padding:0;border:0;background:none;
-  color:var(--ink);font:600 14.5px/1.3 system-ui,sans-serif;
-  text-overflow:ellipsis;outline:0;
+.model-box:focus-within{background:var(--field-hi);box-shadow:inset 0 0 0 1px var(--accent)}
+.model-box input{
+  flex:0 1 auto;width:12ch;max-width:100%;min-width:0;padding:0;border:0;background:none;outline:0;
+  color:var(--ink);font:600 14px/1.3 system-ui,sans-serif;text-overflow:ellipsis;
 }
-.model input::placeholder{color:var(--dim)}
-kbd{display:none;flex:none;margin-left:4px;padding:2px 5px;border:1px solid var(--rule);border-radius:5px;color:var(--dim);font:600 11px/1 var(--mono)}
-@media(hover:hover){.model input:placeholder-shown:not(:focus)~kbd{display:block}}
-
-#open{
-  position:absolute;right:6px;top:50%;
-  width:28px;height:28px;margin-top:-14px;padding:0;
-  border:0;border-radius:7px;background:none;cursor:pointer;
+.model-box input::placeholder{color:var(--muted)}
+.kbd{display:none;flex:none;padding:2px 5px;border:1px solid var(--rule);border-radius:5px;color:var(--muted);font:600 10.5px/1 var(--mono)}
+@media(hover:hover){.model-box input:placeholder-shown:not(:focus)~.kbd{display:block}}
+.chev{
+  position:relative;flex:none;width:24px;height:24px;margin:0;padding:0;
+  border:0;border-radius:7px;background:none;color:var(--muted);cursor:pointer;
 }
-#open::after{
-  content:"";position:absolute;left:50%;top:50%;
-  width:7px;height:7px;margin:-4px 0 0 -3.5px;
-  border:solid var(--mut);border-width:0 1.5px 1.5px 0;
-  transform:rotate(45deg);transition:border-color .16s;
+.chev:hover{color:var(--accent)}
+.chev::after{
+  content:"";position:absolute;left:50%;top:50%;width:7px;height:7px;margin:-4px 0 0 -3.5px;
+  border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg);
 }
-#open:hover::after,.model.chosen #open::after{border-color:var(--accent)}
-
 #ml{
-  position:absolute;top:calc(100% + 4px);left:0;right:0;z-index:9;
-  max-height:220px;margin:0;padding:4px;overflow:auto;overscroll-behavior:contain;
+  position:absolute;top:calc(100% + 4px);left:0;right:0;z-index:20;
+  max-height:260px;margin:0;padding:4px;overflow:auto;overscroll-behavior:contain;
   list-style:none;border:1px solid var(--rule);border-radius:12px;
   background:#232a2d;box-shadow:0 14px 30px rgba(0,0,0,.5);white-space:normal;
 }
-#ml li{display:flex;justify-content:space-between;gap:8px;padding:8px 10px;border-radius:8px;font-size:12.5px}
-#ml span{opacity:.72;text-align:right}
-#ml [role=option]{color:var(--ink);cursor:pointer}
+#ml li{display:flex;justify-content:space-between;gap:8px;padding:8px 10px;border-radius:8px;font-size:12.5px;color:var(--ink);cursor:pointer;overflow-wrap:anywhere}
+#ml li span{opacity:.72;text-align:right;flex:none}
 #ml [role=option]:is(:hover,[aria-selected=true]){background:var(--accent);color:var(--dark)}
-#ml [role=option]:is(:hover,[aria-selected=true]) span{opacity:.8}
-
-/* ---- price row: label left, value right ---- */
-.prices{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
-.p{
-  position:relative;display:flex;align-items:center;justify-content:space-between;gap:6px;
-  min-width:0;min-height:44px;padding:6px 9px;border-radius:9px;background:var(--field);
-  transition:background .16s,box-shadow .16s;
-}
-.p:focus-within{background:var(--field-hi);box-shadow:inset 0 0 0 1px var(--accent)}
-.p:has([aria-invalid=true]){background:#231c16}
-.p:has([aria-invalid=true]) input{color:var(--accent)}
-.p.sep::before{
-  content:"";position:absolute;left:-4px;top:18%;bottom:18%;
-  width:1px;background:var(--rule);
-}
-.p-l{
-  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
-  color:var(--mut);font-size:11.5px;letter-spacing:.01em;
-}
-.v{display:flex;align-items:baseline;justify-content:flex-end;gap:2px;flex:none;min-width:0}
-.v input{
-  width:5.5ch;min-width:0;padding:0;border:0;background:none;
-  color:var(--ink);font:600 15px/1.15 var(--mono);text-align:right;outline:0;
-}
-.v .u{flex:none;color:var(--dim);font:500 10.5px/1 var(--mono)}
-
-/* ---- workload: 2 stacked sliders + 4 value fields ---- */
-.work{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
-.work .slider{grid-column:1/-1}
-
-.slider{
-  display:flex;align-items:center;gap:10px;min-width:0;
-  min-height:46px;padding:6px 10px;border-radius:9px;background:var(--field);
-  transition:background .16s,box-shadow .16s;
-}
-.slider:focus-within{background:var(--field-hi);box-shadow:inset 0 0 0 1px var(--accent)}
-.slider .sl{
-  flex:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
-  color:var(--mut);font-size:12px;min-width:8.5ch;
-}
-.slider input[type=range]{flex:1;min-width:0;height:16px;margin:0;accent-color:var(--accent);cursor:pointer}
-.slider b{
-  flex:none;min-width:2.6ch;text-align:right;
-  color:var(--accent);font:600 15px/1 var(--mono);font-variant-numeric:tabular-nums;
-}
-
-#err{grid-column:1/-1;margin:0;color:var(--accent);font-size:12px}
+#err{margin:var(--row-gap) 0 0;color:var(--accent);font-size:12px}
 #err button{padding:0;border:0;background:none;color:inherit;font:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 
-/* ---- results: compact grid, monthly dominant ---- */
-.result{
-  display:grid;grid-template-columns:2fr 1fr 1fr;
-  gap:0;padding:0;overflow:hidden;border-color:var(--accent);
+/* ---- sliders ---- */
+.sliders{display:flex;flex-direction:column;gap:var(--row-gap);margin-bottom:var(--row-gap)}
+.slider-row{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:var(--col-gap);align-items:start}
+.slider-control{display:flex;flex-direction:column;gap:6px;min-width:0}
+.slider-label{color:var(--muted);font-size:12px;line-height:1.2}
+.slider-line{display:grid;grid-template-columns:minmax(0,1fr) 64px;gap:var(--col-gap);align-items:center;min-width:0}
+.hints{
+  display:flex;justify-content:space-between;padding:0 2px;
+  color:var(--muted);font:11px/1.2 var(--mono);
 }
-.result > *{
-  display:flex;flex-direction:column;justify-content:space-between;gap:4px;min-width:0;
-  padding:9px 12px;
+.slider-row input[type=range]{
+  --fill:50%;
+  width:100%;min-width:0;height:24px;margin:0;accent-color:var(--accent);cursor:pointer;
+  appearance:none;background:transparent;
 }
-.result > * + *{border-left:1px solid var(--rule)}
-.result output{
-  align-self:stretch;text-align:right;
-  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
-  color:var(--ink);font:600 16px/1.1 var(--mono);letter-spacing:-.02em;
+.slider-row input[type=range]::-webkit-slider-runnable-track{
+  height:6px;border-radius:999px;
+  background:linear-gradient(90deg,var(--accent) 0 var(--fill),var(--track) var(--fill) 100%);
 }
-.big .rl{color:var(--ink);font-weight:600}
-.big output{font:700 clamp(30px,5vw,40px)/1 var(--mono);letter-spacing:-.05em}
-.stat output{color:var(--mut)}
-.rl{color:var(--dim);font-size:11px;white-space:nowrap}
+.slider-row input[type=range]::-webkit-slider-thumb{
+  appearance:none;width:18px;height:18px;margin-top:-6px;border-radius:50%;
+  background:var(--accent);border:3px solid var(--card);box-shadow:0 0 0 1px var(--accent);
+}
+.slider-row input[type=range]::-moz-range-track{
+  height:6px;border-radius:999px;
+  background:linear-gradient(90deg,var(--accent) 0 var(--fill),var(--track) var(--fill) 100%);
+}
+.slider-row input[type=range]::-moz-range-thumb{
+  width:16px;height:16px;border-radius:50%;background:var(--accent);
+  border:3px solid var(--card);box-shadow:0 0 0 1px var(--accent);
+}
+.slider-row input[type=range]:focus-visible{outline-offset:4px}
+.badge{
+  justify-self:stretch;width:100%;min-width:0;padding:7px 8px;
+  border-radius:var(--radius);background:var(--accent-soft);color:var(--accent);
+  font:600 14px/1.2 var(--mono);text-align:center;
+}
 
-@media(max-width:640px){
-  .prices,.work{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .result{grid-template-columns:1fr}
-  .result > * + *{border-left:0;border-top:1px solid var(--rule)}
+@media(max-width:900px){
+  .page{padding:16px}
+}
+@media(max-width:520px){
+  .card{padding:16px}
 }
 @media(max-width:420px){
-  body{padding:8px}
-  .card{padding:8px;gap:7px}
-  .prices,.work{gap:7px}
-  .p{flex-direction:column;align-items:flex-start;justify-content:center;gap:3px;min-height:58px}
-  .v input{width:100%;text-align:left}
-  .slider{gap:7px;padding:6px 8px}
-  .slider .sl{min-width:0;font-size:11.5px}
-  .result > *{padding:8px 10px}
-  .big output{font-size:30px}
+  .page{padding:8px}
+  .card{padding:12px}
+  .field-grid{gap:6px}
+  .field-box{padding:6px 8px;gap:3px}
+  .unit{font-size:10px}
+  .field-box input,.field-box output,.field-box .amount{font-size:13px}
+  .field-box .dollar{font-size:11px}
+  .slider-line{grid-template-columns:minmax(0,1fr) 56px;gap:6px}
 }
 @media(prefers-reduced-motion){*{transition:none!important}}
 </style>
 </head>
 
 <body>
-<form autocomplete="off" onsubmit="return false">
+<div class="page">
+<form class="main-grid" autocomplete="off" onsubmit="return false">
 
   <section class="card">
     <div class="model">
-      <input id="ms" role="combobox" aria-label="model" aria-controls="ml" aria-expanded="false" aria-autocomplete="list" spellcheck="false" placeholder="search models">
-      <kbd>/</kbd>
-      <button id="open" type="button" aria-label="show models"></button>
-      <ul id="ml" role="listbox" aria-label="models" hidden></ul>
+      <div class="model-box">
+        <input id="ms" role="combobox" aria-label="model" aria-controls="ml" aria-expanded="false" aria-autocomplete="list" spellcheck="false" placeholder="search models">
+        <kbd class="kbd">/</kbd>
+        <button id="open" class="chev" type="button" aria-label="show models"></button>
+        <ul id="ml" role="listbox" aria-label="models" hidden></ul>
+      </div>
     </div>
 
-    <div class="prices">
-      <label class="p"><span class="p-l">in</span><span class="v"><span class="u">$</span><input id="p_in" inputmode="decimal"></span></label>
-      <label class="p"><span class="p-l">out</span><span class="v"><span class="u">$</span><input id="p_out" inputmode="decimal"></span></label>
-      <label class="p sep"><span class="p-l">cache read</span><span class="v"><span class="u">$</span><input id="p_cr" inputmode="decimal"></span></label>
-      <label class="p"><span class="p-l">cache write</span><span class="v"><span class="u">$</span><input id="p_cw" inputmode="decimal"></span></label>
+    <div class="field-grid">
+      <label class="field"><span class="field-label">Input</span><span class="field-box money"><span class="dollar">$</span><input id="p_in" aria-label="Input price" inputmode="decimal" size="8"></span></label>
+      <label class="field"><span class="field-label">Output</span><span class="field-box money"><span class="dollar">$</span><input id="p_out" aria-label="Output price" inputmode="decimal" size="8"></span></label>
+      <label class="field"><span class="field-label">Cache read</span><span class="field-box money"><span class="dollar">$</span><input id="p_cr" aria-label="Cache read price" inputmode="decimal" size="8"></span></label>
+      <label class="field"><span class="field-label">Cache write</span><span class="field-box money"><span class="dollar">$</span><input id="p_cw" aria-label="Cache write price" inputmode="decimal" size="8"></span></label>
     </div>
 
     <p id="err" hidden>couldn’t load models. <button id="retry" type="button">retry</button> or enter prices manually.</p>
   </section>
 
   <section class="card">
-    <div class="work">
-      <label class="slider"><span class="sl">steps/task</span><input id="steps" type="range" min="0" max="59"><b id="stepsV"></b></label>
-      <label class="slider"><span class="sl">tasks/day</span><input id="tasks" type="range" min="0" max="59"><b id="tasksV"></b></label>
+    <div class="sliders">
+      <div class="slider-row">
+        <div class="slider-control">
+          <span id="stepsLabel" class="slider-label">Steps / task</span>
+          <div class="slider-line">
+            <input id="steps" type="range" min="0" max="59" aria-labelledby="stepsLabel">
+            <b id="stepsV" class="badge mono"></b>
+          </div>
+          <span class="hints"><span>1</span><span>500</span></span>
+        </div>
+        <label class="field" title="Tokens sent at every step: system prompt, tool schemas, memory files, skill descriptions."><span class="field-label">System prompt</span><span class="field-box"><input id="sys" aria-label="System prompt" value="10k" inputmode="decimal"><span class="unit">tok</span></span></label>
+      </div>
+      <div class="slider-row">
+        <div class="slider-control">
+          <span id="tasksLabel" class="slider-label">Tasks / day</span>
+          <div class="slider-line">
+            <input id="tasks" type="range" min="0" max="59" aria-labelledby="tasksLabel">
+            <b id="tasksV" class="badge mono"></b>
+          </div>
+          <span class="hints"><span>1</span><span>500</span></span>
+        </div>
+        <label class="field" title="Share of the repeated prefix served from cache at the read rate. The rest is billed at the write rate."><span class="field-label">Cache hit</span><span class="field-box"><input id="hit" aria-label="Cache hit rate" value="95" inputmode="decimal"><span class="unit">%</span></span></label>
+      </div>
+    </div>
 
-      <label class="p" title="Tokens sent at every step: system prompt, tool schemas, memory files, skill descriptions."><span class="p-l">sys (tok)</span><span class="v"><input id="sys" value="10k" inputmode="decimal"></span></label>
-      <label class="p" title="New tokens added each step (tool results, messages), billed at the cache write rate."><span class="p-l">in/step (tok)</span><span class="v"><input id="inp" value="2k" inputmode="decimal"></span></label>
-      <label class="p" title="Tokens the model writes each step, billed at the output rate."><span class="p-l">out/step (tok)</span><span class="v"><input id="out" value="400" inputmode="decimal"></span></label>
-      <label class="p" title="Share of the repeated prefix served from cache at the read rate. The rest is billed at the write rate."><span class="p-l">hit (%)</span><span class="v"><input id="hit" value="95" inputmode="decimal"></span></label>
+    <div class="field-grid" aria-live="polite">
+      <label class="field" title="New tokens added each step (tool results, messages), billed at the cache write rate."><span class="field-label">New input / step</span><span class="field-box"><input id="inp" aria-label="New input per step" value="2k" inputmode="decimal"><span class="unit">tok</span></span></label>
+      <label class="field" title="Tokens the model writes each step, billed at the output rate."><span class="field-label">Output / step</span><span class="field-box"><input id="out" aria-label="Output per step" value="400" inputmode="decimal"><span class="unit">tok</span></span></label>
+      <div class="field"><span class="field-label">Per month</span><span class="field-box"><output id="total" class="mono"></output></span></div>
+      <div class="field"><span class="field-label">Per day</span><span class="field-box"><output id="perDay" class="mono"></output></span></div>
     </div>
   </section>
 
-  <section class="card result" aria-live="polite">
-    <div class="big"><span class="rl">per month</span><output id="total">—</output></div>
-    <div class="stat"><span class="rl">per day</span><output id="perDay">—</output></div>
-    <div class="stat"><span class="rl">per task</span><output id="perTask">—</output></div>
-  </section>
-
 </form>
+</div>
 
 <script>
 "use strict";
@@ -232,10 +253,29 @@ function parse(s) {
   return m ? m[1] * ({ k: 1e3, m: 1e6, b: 1e9 }[m[2]] ?? 1) : NaN;
 }
 
-function money(n) {
-  if (n < 1e-4) return "<$0.0001";
-  if (n >= 1000) return "$" + Math.round(n).toLocaleString("en-US");
-  return "$" + (n >= 1 ? n.toFixed(2) : +n.toPrecision(3));
+// Prices and results use fixed decimals so decimal points line up in every row.
+const priceText = v => v.toFixed(3);
+function amountText(n) {
+  if (!Number.isFinite(n)) return "—";
+  if (n > 0 && n < .005) return "<0.01";
+  return n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+function setMoney(el, text) {
+  if (!text || text === "—") {
+    if (el.textContent !== "—") el.textContent = "—";
+    delete el.dataset.v;
+    return;
+  }
+  if (el.dataset.v === text) return;
+  el.dataset.v = text;
+  el.replaceChildren();
+  const dollar = document.createElement("span");
+  dollar.className = "dollar";
+  dollar.textContent = "$";
+  const amount = document.createElement("span");
+  amount.className = "amount";
+  amount.textContent = text;
+  el.append(dollar, amount);
 }
 
 // Cost of one task. Prices are [input, output, cacheRead, cacheWrite] per 1M tokens.
@@ -264,22 +304,21 @@ function render() {
   const [steps, day] = [S, D].map(el => {
     const v = TICKS[el.value];
     $(el.id + "V").textContent = v;
-    const lab = el.closest("label")?.querySelector(".sl")?.textContent ?? "";
-    el.setAttribute("aria-valuetext", v + " " + lab);
+    el.style.setProperty("--fill", (el.value / el.max * 100) + "%");
+    el.setAttribute("aria-valuetext", v + " " + el.closest(".slider-control").querySelector(".slider-label").textContent);
     return v;
   });
 
   const priced = cur || P.some(el => parse(el.value) >= 0);
   const perTask = cost(steps, w, p, cur?.tier);
-  const total = $("total"), text = priced ? money(perTask * day * 30) : "—";
-  if (text !== total.textContent) {
-    total.textContent = text;
-    if (!matchMedia("(prefers-reduced-motion)").matches)
-      total.animate({ opacity: [.6, 1], transform: ["translateY(-2px)", "none"] }, { duration: 190, easing: "cubic-bezier(.2,.8,.2,1)" });
-  }
-  $("perTask").textContent = priced ? money(perTask) : "—";
-  $("perDay").textContent = priced ? money(perTask * day) : "—";
-  ms.parentElement.classList.toggle("chosen", !!cur);
+  const month = priced ? perTask * day * 30 : NaN;
+  const dayCost = priced ? perTask * day : NaN;
+  const monthText = Number.isFinite(month) ? amountText(month) : null;
+  const totalEl = $("total"), oldMonth = totalEl.dataset.v;
+  setMoney(totalEl, monthText);
+  if (monthText && monthText !== oldMonth && !matchMedia("(prefers-reduced-motion)").matches)
+    totalEl.animate({ opacity: [.6, 1], transform: ["translateY(-2px)", "none"] }, { duration: 190, easing: "cubic-bezier(.2,.8,.2,1)" });
+  setMoney($("perDay"), Number.isFinite(dayCost) ? amountText(dayCost) : null);
 }
 
 const save = () => write(STATE_KEY, {
@@ -298,12 +337,16 @@ function extract(data) {
       if (!m?.name || !(c?.input > 0 && c?.output > 0 && m.limit?.context > 0)) continue;
       const key = pid + "/" + mid, canon = m.canonical_model_id || key;
       (groups[canon] ??= []).push({
-        key, name: m.name, lab: pid,
+        key, name: m.name, lab: pid.toUpperCase(),
         first: !!m.canonical_model_id && canon.startsWith(pid + "/"),
         p: price(c), tier: t?.input > 0 && t?.output > 0 ? price(t) : null
       });
     }
   return Object.values(groups).map(g => g.find(e => e.first) ?? g[0]).sort((a, b) => a.name.localeCompare(b.name));
+}
+
+function sizeModelInput() {
+  ms.style.width = Math.max(12, Math.min(ms.value.length + 1, 30)) + "ch";
 }
 
 function setModels(list) {
@@ -312,6 +355,7 @@ function setModels(list) {
   if (cur) { cur = found ?? null; if (!found) ms.value = CUSTOM; }
   else if (found) { pending = null; pick(found); }
   if (document.activeElement === ms) show();
+  sizeModelInput();
   render();
 }
 
@@ -330,14 +374,16 @@ async function load(force) {
     $("err").hidden = models.length > 0 && !force;
   }
   ms.placeholder = PLACEHOLDER;
+  sizeModelInput();
 }
 
 /* ---------- model picker ---------- */
 
 function pick(m) {
   cur = m;
-  P.forEach((el, i) => el.value = +m.p[i].toPrecision(4));
+  P.forEach((el, i) => el.value = priceText(m.p[i]));
   ms.value = label(m);
+  sizeModelInput();
 }
 function select(m) { pick(m); hide(); change(); }
 
@@ -364,9 +410,9 @@ function show() {
   draw();
 }
 
-ms.onfocus = () => { ms.select(); show(); };
-ms.onblur = () => { hide(); if (cur) ms.value = label(cur); };
-ms.oninput = () => { if (!ms.value.trim()) cur = null; show(); };
+ms.onfocus = () => { ms.select(); sizeModelInput(); show(); };
+ms.onblur = () => { hide(); if (cur) ms.value = label(cur); sizeModelInput(); };
+ms.oninput = () => { if (!ms.value.trim()) cur = null; sizeModelInput(); show(); };
 ms.onkeydown = e => {
   if (e.key === "Escape") hide();
   else if (e.key === "Enter" && !ml.hidden && hits[active]) { e.preventDefault(); select(hits[active]); }
@@ -391,11 +437,17 @@ document.onkeydown = e => {
   if (e.key === "/" && !e.target.closest("input,textarea,[contenteditable]")) { e.preventDefault(); ms.focus(); }
 };
 
+// Prices are fixed-width while not being typed in, so the decimals line up.
+P.forEach(el => el.addEventListener("blur", () => {
+  const v = parse(el.value);
+  if (v >= 0) el.value = priceText(v);
+}));
+
 // Every input in the form (fields, sliders, model search) funnels through here.
 document.oninput = e => {
   if (P.includes(e.target)) {
     if (cur && P.some((el, i) => { const v = parse(el.value); return v >= 0 && v !== cur.p[i]; })) cur = null;
-    if (!cur) ms.value = CUSTOM;
+    if (!cur) { ms.value = CUSTOM; sizeModelInput(); }
   }
   change();
 };
@@ -403,11 +455,14 @@ document.oninput = e => {
 /* ---------- init ---------- */
 
 const saved = read(STATE_KEY) ?? {};
-[...W, ...P].forEach((el, i) => { if (saved.f?.[i] != null) el.value = saved.f[i]; });
+const allFields = [...W, ...P];
+allFields.forEach((el, i) => { if (saved.f?.[i] != null) el.value = saved.f[i]; });
+P.forEach(el => { const v = parse(el.value); if (v >= 0) el.value = priceText(v); });
 S.value = idx(saved.steps ?? 30);
 D.value = idx(saved.day ?? 30);
 pending = saved.model;
 if (!pending && P.some(el => el.value.trim())) ms.value = CUSTOM;
+sizeModelInput();
 render();
 load();
 </script>
